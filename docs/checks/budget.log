@@ -1,0 +1,6 @@
+预算：每条结果的序列化字符数（上限 2500）
+  overdue/limit=30        1189 chars  within_budget=True
+  this_week/limit=30      1251 chars  within_budget=True
+  sop/sop-inst-0001       1915 chars  within_budget=True
+  sop/object              1915 chars  within_budget=True
+RESULT: all within 2500

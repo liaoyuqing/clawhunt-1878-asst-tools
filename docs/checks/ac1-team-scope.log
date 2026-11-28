@@ -1,0 +1,9 @@
+AC1 assignee=team 的越权与汇总口径
+fixture_now=2026-11-24T10:00:00+08:00
+role=staff assignee=team -> error=forbidden tool=my_tasks_lookup
+role=staff assignee=team -> items_present=False
+role=manager assignee=team -> keys=[overdue_headcount,overdue_item_count]
+role=manager assignee=team -> overdue_headcount=2 overdue_item_count=9
+role=manager assignee=self -> detail_structure=yes detail_rows=0 total_matched=0
+  (fixture 里主管本人没有待办，但返回体仍是明细结构，字段=assignee,dropped,due_range,item_count,items,note,source,tool,total_matched,truncated,window)
+RESULT: staff forbidden=yes; manager keys exactly 2; manager self still gets detail

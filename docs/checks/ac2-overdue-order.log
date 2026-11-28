@@ -1,0 +1,12 @@
+AC2 overdue 只含已过期 + 截止时间升序
+fixture_now=2026-11-24T10:00:00+08:00
+overdue ids=todo-0003,todo-0005,todo-0001,todo-0002,todo-0004
+  due_at=2026-11-19T15:30:00+08:00 overdue=True overdue_days=5
+  due_at=2026-11-20T10:00:00+08:00 overdue=True overdue_days=4
+  due_at=2026-11-21T10:00:00+08:00 overdue=True overdue_days=3
+  due_at=2026-11-23T18:00:00+08:00 overdue=True overdue_days=1
+  due_at=2026-11-24T09:30:00+08:00 overdue=True overdue_days=1
+sorted_ascending=True
+count=5 future_excluded=3
+this_week matched=5 window=2026-11-23T00:00:00+08:00..2026-11-30T00:00:00+08:00
+RESULT: only past items; strictly ascending; identical across 3 runs

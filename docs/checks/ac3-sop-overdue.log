@@ -1,0 +1,11 @@
+AC3 SOP 超时步骤判定（含反向对照）
+sop=会员企业入驻流程 v2.3
+  step=1 role=运营专员 sla_hours=24 status=done started_at=2026-11-18T10:00:00+08:00 overdue=False overdue_hours=0
+  step=2 role=运营专员 sla_hours=48 status=done started_at=2026-11-19T04:00:00+08:00 overdue=False overdue_hours=0
+  step=3 role=招商业务员 sla_hours=4 status=blocked started_at=2026-11-24T04:00:00+08:00 overdue=True overdue_hours=2
+  step=4 role=商务经理 sla_hours=48 status=current started_at=2026-11-24T08:00:00+08:00 overdue=False overdue_hours=0
+  step=5 role=运营专员 sla_hours=24 status=pending started_at=None overdue=False overdue_hours=0
+blocking_step_nos=[3] overdue=True
+counter_case step=4 sla_hours=48 elapsed_hours=2 overdue=False
+by_object=company-c-1001 -> instance=sop-inst-0001
+RESULT: sla=4h elapsed=6h -> overdue=true (blocking); sla=48h elapsed=2h -> overdue=false
