@@ -163,6 +163,24 @@ def schema():
     print('%s -> %d tools' % (path, len(json.loads(payload))))
 
 
+def pytest_log():
+    """用真实的一次 pytest -v 覆盖 docs/checks/pytest.log，用例数由 pytest 自己写，不手抄。"""
+    import subprocess
+
+    CHECKS.mkdir(parents=True, exist_ok=True)
+    target = CHECKS / 'pytest.log'
+    result = subprocess.run(
+        [sys.executable, '-m', 'pytest', '-v'],
+        cwd=str(ROOT),
+        capture_output=True,
+        text=True,
+    )
+    target.write_text(result.stdout + result.stderr, encoding='utf-8')
+    tail = [line for line in result.stdout.splitlines() if 'passed' in line or 'failed' in line]
+    print('%s -> exit=%d %s' % (target, result.returncode, tail[-1].strip() if tail else 'no summary'))
+    return result.returncode
+
+
 if __name__ == '__main__':
     ac1()
     ac2()
@@ -170,3 +188,4 @@ if __name__ == '__main__':
     ac4()
     budget()
     schema()
+    raise SystemExit(pytest_log())

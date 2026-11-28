@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
 
+from app.stubs.object_index import instance_ids
 from app.timeutil import as_site, iso, overdue_days, overdue_hours
 
 STATUS_DONE = 'done'
@@ -59,11 +60,14 @@ class StubSopEngine:
         return self._instances.get(instance_id)
 
     def latest_for_object(self, object_ref: str) -> Optional[SopInstance]:
-        matched = [i for i in self._instances.values() if i.object_ref == object_ref]
-        if not matched:
+        """按关联对象取最新实例：先走对象索引，索引里没有才回落到全表扫描。"""
+        indexed = [self._instances[i] for i in instance_ids(object_ref) if i in self._instances]
+        if not indexed:
+            indexed = [i for i in self._instances.values() if i.object_ref == object_ref]
+        if not indexed:
             return None
-        matched.sort(key=lambda i: (as_site(i.created_at), i.instance_id))
-        return matched[-1]
+        indexed.sort(key=lambda i: (as_site(i.created_at), i.instance_id))
+        return indexed[-1]
 
     def step_view(self, step: SopStep, now: datetime) -> Dict[str, object]:
         due = step.due_at()

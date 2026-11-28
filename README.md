@@ -44,7 +44,7 @@ python -m pytest -q
 预期输出：
 
 ```
-86 passed in 0.50s
+93 passed in 0.52s
 ```
 
 要一份带用例名的清单：
@@ -53,13 +53,15 @@ python -m pytest -q
 python -m pytest -v
 ```
 
+预期末行：`93 passed`，每行一条 `PASSED tests/test_xxx.py::test_yyy`。
+
 ### 2. 生成证据日志（`docs/checks/`）与工具清单（`docs/tools-schema.json`）
 
 ```bash
 python scripts/gen_checks.py
 ```
 
-预期输出（五份日志 + 一份 schema）：
+预期输出（六份日志 + 一份 schema）：
 
 ```
 .../docs/checks/ac1-team-scope.log
@@ -68,9 +70,10 @@ python scripts/gen_checks.py
 .../docs/checks/ac4-qa.log
 .../docs/checks/budget.log
 .../docs/tools-schema.json -> 2 tools
+.../docs/checks/pytest.log -> exit=0 ===== 93 passed in 0.52s =====
 ```
 
-日志里的数字是脚本现算的，与 pytest 用的是同一批夹具，两边永远对得上。
+脚本会做三件事：用现算的数字重写五份验收日志；重写 `docs/tools-schema.json`；**自己跑一次 `pytest -v` 并把完整输出覆盖到 `docs/checks/pytest.log`**，退出码原样返回。所以 `docs/checks/pytest.log` 里的用例数与末行统计不是手抄的，是 pytest 自己写的，任何人重跑这一条命令都能得到同样的末行 `93 passed`。
 
 ### 3. 起 HTTP 网关（可选）
 
@@ -122,19 +125,21 @@ app/
     crm_todo.py         CRM 待办桩（跟进待办）
     review_queue.py     复核队列桩（只读引用）
     sop_todo.py         SOP 步骤 → 待办投影
+    object_index.py     关联对象（会员企业标识）→ SOP 实例的索引桩
 tests/
   test_team_scope.py    11 条  AC1 越权与汇总口径
   test_overdue_order.py 13 条  AC2 只含过期 + 升序
   test_sop_overdue.py   14 条  AC3 超时判定（含反向对照）
   test_qa_bank.py       12 条  AC4 10 个虚构问答 + 2 条清单自检
+  test_object_index.py   7 条  关联对象 → 实例解析（object 参数靠这层落地）
   test_budget.py         7 条  2500 字符预算
   test_readonly.py      17 条  只读性（AST 静态扫描，按模块参数化）
   test_http.py          12 条  HTTP 层与角色不可提权
 docs/
   tools-schema.json      OpenAI function-calling 工具清单
   ac-matrix.md           逐条验收对照表（AC → 用例 → 证据）
-  checks/*.log           机器可读证据日志
-scripts/gen_checks.py   现算生成 docs/checks/*.log 与 docs/tools-schema.json
+  checks/*.log           机器可读证据日志（含 pytest.log 用例明细）
+scripts/gen_checks.py   现算生成 docs/checks/*.log、pytest.log 与 docs/tools-schema.json
 ```
 
 ## 四、逐条验收怎么验
@@ -146,12 +151,15 @@ scripts/gen_checks.py   现算生成 docs/checks/*.log 与 docs/tools-schema.jso
 | 3 SOP 超时步骤 `overdue=true` | `python -m pytest -q tests/test_sop_overdue.py` | 14 条全绿；第 3 步时限 4 小时已过 6 小时 → `overdue=true` 且列为卡点；第 4 步时限 48 小时只过 2 小时 → `overdue=false` | `docs/checks/ac3-sop-overdue.log` |
 | 4 10 个虚构问答测试通过 | `python -m pytest -q tests/test_qa_bank.py` | 12 条全绿（10 条问答 + 2 条清单自检） | `docs/checks/ac4-qa.log` |
 
+> `docs/checks/pytest.log` 由 `python scripts/gen_checks.py` 现场生成（内含一次真实的 `pytest -v`），不需要手工创建；直接 `python -m pytest -v > docs/checks/pytest.log` 也能得到同样内容。
+
 完整对照表见 `docs/ac-matrix.md`。
 
 ## 五、桩与真实接口的对接点
 
 | 桩文件 | 真实接口 | 替换方式 |
 | --- | --- | --- |
+| `app/stubs/object_index.py` | S3-SOP 的实例表 (object_type, object_id) 索引 | 换成一次带类型的索引查询，「关联对象 → 最新实例」的取用口径不变：同一对象多次实例取创建时间最晚的那次 |
 | `app/stubs/sop_engine.py` | S3-SOP 的实例与步骤查询 | 换成 HTTP 客户端调用实例详情接口，字段名与本桩一致即可，`sop_progress.py` 不用改 |
 | `app/stubs/crm_todo.py` | S2-CRM 的待办分页接口 | 换成真实分页查询，`list_follow_up` / `list_follow_up_by_team` 两个方法签名不变 |
 | `app/stubs/review_queue.py` | S5-GW 的 AI 复核队列 | 只读列表查询，同样两个方法 |
